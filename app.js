@@ -62,10 +62,41 @@ async function createFolder(){
  if(error)toast("Gagal membuat folder: "+error.message);else toast("Folder berhasil dibuat.");
  loadItems()
 }
-async function downloadFile(name){
- const {data,error}=await client.storage.from(activeBucket).createSignedUrl(pathFor(name),60);
- if(error)return toast(error.message);
- window.open(data.signedUrl,"_blank","noopener")
+async function downloadFile(name) {
+  try {
+    const { data, error } = await client.storage
+      .from(activeBucket)
+      .createSignedUrl(pathFor(name), 60);
+
+    if (error) {
+      return toast("Gagal membuat link: " + error.message);
+    }
+
+    const response = await fetch(data.signedUrl);
+
+    if (!response.ok) {
+      throw new Error("File gagal diambil dari Supabase.");
+    }
+
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+    toast("File berhasil diunduh: " + name);
+
+  } catch (error) {
+    toast("Download gagal: " + error.message);
+    console.error(error);
+  }
 }
 async function deleteItem(name,folder){
  if(!confirm("Hapus "+name+"?"))return;
